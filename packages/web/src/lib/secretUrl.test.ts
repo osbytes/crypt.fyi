@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildSecretLinks, migrateLegacyQueryKey } from './secretUrl';
+import {
+  buildSecretLinks,
+  isPasswordProtectedLink,
+  migrateLegacyQueryKey,
+  safeFileDownloadUrl,
+} from './secretUrl';
 
 describe('buildSecretLinks', () => {
   it('returns both URL forms and keeps the combined QR behavior', () => {
@@ -60,5 +65,29 @@ describe('migrateLegacyQueryKey', () => {
 
     expect(migrateLegacyQueryKey(url)).toBe(false);
     expect(url.toString()).toBe('https://crypt.example/vault-id?keep=true#fragment-key');
+  });
+});
+
+describe('isPasswordProtectedLink', () => {
+  it('uses the p query parameter', () => {
+    expect(isPasswordProtectedLink(true, 'legacy-key')).toBe(true);
+    expect(isPasswordProtectedLink(undefined, '')).toBe(false);
+  });
+
+  it('recognises a password-protected key when the query was stripped', () => {
+    expect(isPasswordProtectedLink(undefined, '2.decryption-key')).toBe(true);
+    expect(isPasswordProtectedLink(undefined, 'decryption-key')).toBe(false);
+  });
+});
+
+describe('safeFileDownloadUrl', () => {
+  it('allows inline data URLs', () => {
+    expect(safeFileDownloadUrl('data:text/plain;base64,aGk=')).toBe('data:text/plain;base64,aGk=');
+  });
+
+  it('rejects links to other locations', () => {
+    expect(safeFileDownloadUrl('https://example.com/file.pdf')).toBeUndefined();
+    expect(safeFileDownloadUrl('javascript:alert(1)')).toBeUndefined();
+    expect(safeFileDownloadUrl(undefined)).toBeUndefined();
   });
 });

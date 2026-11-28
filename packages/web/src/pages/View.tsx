@@ -22,6 +22,7 @@ import {
 } from '@crypt.fyi/core';
 import { useTranslation } from 'react-i18next';
 import { useClient } from '@/context/client';
+import { isPasswordProtectedLink, safeFileDownloadUrl } from '@/lib/secretUrl';
 
 export function ViewPage() {
   const { id } = useParams({ from: '/$id' });
@@ -29,7 +30,13 @@ export function ViewPage() {
 
   // TanStack reuses this file-route component across vault IDs. Bound all
   // key-bearing local state to the public vault ID without keying on the hash.
-  return <VaultView key={id} id={id} isPasswordSet={Boolean(search.p)} />;
+  return (
+    <VaultView
+      key={id}
+      id={id}
+      isPasswordSet={isPasswordProtectedLink(search.p, window.location.hash.slice(1).trim())}
+    />
+  );
 }
 
 interface VaultViewProps {
@@ -308,8 +315,13 @@ function VaultView({ id, isPasswordSet }: VaultViewProps) {
           title={t('view.content.fileShared')}
           label={t('view.content.downloadFile')}
           onDownload={() => {
+            const href = safeFileDownloadUrl(fileData.content);
+            if (!href) {
+              toast.error(t('view.content.downloadFailed'));
+              return;
+            }
             const link = document.createElement('a');
-            link.href = fileData.content;
+            link.href = href;
             link.download = fileData.name;
             link.click();
           }}
