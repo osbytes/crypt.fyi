@@ -13,6 +13,19 @@ const stripQueryParams = (url: string) => {
   }
 };
 
+/**
+ * Request log fields. Logs carry the route pattern rather than the concrete
+ * path and no client address, so they can't link the IP that created a vault
+ * entry to the IP that read it (see the privacy policy).
+ */
+export const serializeRequest = (request: FastifyRequest) => ({
+  method: request.method,
+  url: request.routeOptions?.url ?? stripQueryParams(request.url),
+  hostname: request.hostname,
+  xClient: request.headers['x-client'],
+  userAgent: request.headers['user-agent'],
+});
+
 export const initLogging = async (config: Config): Promise<pino.Logger> => {
   return pino({
     level: config.logLevel,
@@ -25,17 +38,7 @@ export const initLogging = async (config: Config): Promise<pino.Logger> => {
       err: pino.stdSerializers.err,
       error: pino.stdSerializers.err,
       // https://fastify.dev/docs/v2.15.x/Documentation/Logging/#log-redaction
-      req(request: FastifyRequest) {
-        return {
-          method: request.method,
-          url: stripQueryParams(request.url),
-          hostname: request.hostname,
-          remoteAddress: request.ip,
-          remotePort: request.socket.remotePort,
-          xClient: request.headers['x-client'],
-          userAgent: request.headers['user-agent'],
-        };
-      },
+      req: serializeRequest,
     },
   });
 };
