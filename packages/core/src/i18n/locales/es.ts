@@ -232,6 +232,9 @@ export const es: TranslationKeys = {
       fileSizeExceeded: 'El archivo es demasiado grande. El tamaño máximo es {{max}}.',
       fileReadError: 'Error al leer el archivo',
       fileReadAborted: 'La lectura del archivo fue interrumpida',
+      tooLarge:
+        'Este secreto es demasiado grande para el servidor. Prueba con un archivo más pequeño o menos texto.',
+      rateLimited: 'Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.',
     },
   },
   view: {
@@ -298,6 +301,8 @@ export const es: TranslationKeys = {
     content: {
       fileShared: 'Se ha compartido un archivo contigo',
       downloadFile: 'Descargar Archivo',
+      downloadFailed:
+        'Este archivo no se puede descargar porque su contenido no está incluido en el secreto.',
       hideContent: 'Ocultar contenido',
       showContent: 'Mostrar contenido',
       copyToClipboard: 'Copiar al portapapeles',

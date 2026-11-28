@@ -3,7 +3,7 @@ import { Resolver, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { sha256, ErrorNotFound, sleep } from '@crypt.fyi/core';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useEffect, useMemo, DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, DragEvent } from 'react';
 import {
   Form,
   FormControl,
@@ -68,6 +68,7 @@ import { Pill } from '@/components/ui/pill';
 import { Switch } from '@/components/ui/switch';
 import { buildSecretLinks } from '@/lib/secretUrl';
 import type { SecretLinks } from '@/lib/secretUrl';
+import { describeCreateError } from '@/lib/createError';
 
 const VALID_FILE_TYPES = ['Files', 'text/plain', 'text/uri-list', 'text/html'];
 const MAX_FILE_SIZE = 1 * 1024 * 1024;
@@ -461,12 +462,16 @@ export function CreatePage() {
       };
     },
     onError(error) {
-      toast.error(error.message);
+      toast.error(describeCreateError(error, t));
     },
     gcTime: 0,
   });
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  // The form, including the focused submit button, unmounts when the secret is
+  // created; move focus to the result so it isn't dropped on the page body.
+  const focusOnMount = useCallback((node: HTMLElement | null) => node?.focus(), []);
 
   const handleFiles = async (files: File[]) => {
     if (files.length > 0) {
@@ -1130,7 +1135,11 @@ export function CreatePage() {
             className="mx-auto max-w-2xl space-y-5"
           >
             <div className="space-y-1.5">
-              <h2 className="flex items-center gap-2.5 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+              <h2
+                ref={focusOnMount}
+                tabIndex={-1}
+                className="flex items-center gap-2.5 font-display text-2xl font-semibold tracking-tight outline-none sm:text-3xl"
+              >
                 <IconLock className="size-6 shrink-0 text-sealed" aria-hidden />
                 {t('create.success.title')}
               </h2>

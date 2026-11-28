@@ -425,7 +425,11 @@ function CredentialsForm({
   };
 
   return (
-    <StatusCard title={title} description={<p id="credentials-description">{description}</p>}>
+    <StatusCard
+      title={title}
+      description={<p id="credentials-description">{description}</p>}
+      focusTitle={false}
+    >
       <form className="w-full space-y-4" onSubmit={handleSubmit}>
         {showKeyField && (
           <div className="space-y-2">

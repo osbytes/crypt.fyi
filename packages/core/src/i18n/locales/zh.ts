@@ -222,6 +222,8 @@ export const zh: TranslationKeys = {
       fileSizeExceeded: '文件过大。最大大小为 {{max}}。',
       fileReadError: '读取文件失败',
       fileReadAborted: '文件读取已中止',
+      tooLarge: '此密文过大，服务器无法接收。请尝试更小的文件或更少的文本。',
+      rateLimited: '请求过多。请稍后再试。',
     },
   },
   view: {
@@ -283,6 +285,7 @@ export const zh: TranslationKeys = {
     content: {
       fileShared: '有人与您分享了一个文件',
       downloadFile: '下载文件',
+      downloadFailed: '无法下载此文件，因为其内容未包含在密文中。',
       hideContent: '隐藏内容',
       showContent: '显示内容',
       copyToClipboard: '复制到剪贴板',

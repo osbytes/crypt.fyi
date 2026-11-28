@@ -212,6 +212,8 @@ export interface TranslationKeys {
       fileSizeExceeded: string;
       fileReadError: string;
       fileReadAborted: string;
+      tooLarge: string;
+      rateLimited: string;
     };
   };
   view: {
@@ -269,6 +271,7 @@ export interface TranslationKeys {
     content: {
       fileShared: string;
       downloadFile: string;
+      downloadFailed: string;
       hideContent: string;
       showContent: string;
       copyToClipboard: string;
