@@ -32,6 +32,16 @@ cfyi --help
 cfyi encrypt --help
 ```
 
+### Password, burn and read count
+
+```bash
+cfyi encrypt "your secret" --password "correct horse"   # recipient needs the URL and the password
+cfyi encrypt "your secret" --no-burn --ttl 1d           # readable until it expires
+cfyi encrypt "your secret" --reads 3                    # readable 3 times
+```
+
+Secrets are burned after the first read by default. `--reads` turns that off, and can't be combined with an explicit `--burn`.
+
 ### Encrypt with a webhook
 
 Use the same webhook options as the website's advanced settings. The server receives `POST` notifications at your URL when the configured events occur.
