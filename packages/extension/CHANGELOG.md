@@ -1,5 +1,12 @@
 # @crypt.fyi/extension
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [[`34c254e`](https://github.com/osbytes/crypt.fyi/commit/34c254e31ba6ae874f3d4cb694154d1b64ee1bd1)]:
+  - @crypt.fyi/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes
