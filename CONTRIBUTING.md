@@ -49,7 +49,7 @@ pnpm release            # build, publish npm packages, tag, upload Chrome extens
 
 On `main`, `.github/workflows/release.yml` opens a Version Packages PR or runs `pnpm release`.
 
-Pull requests must include a changeset when they change files under `packages/*` or the root `pnpm-workspace.yaml` / `pnpm-lock.yaml` (dependency and security override bumps ship as patch releases). `.github/workflows/changeset.yml` enforces this. For changes that don't need a release (docs, tests, CI), run `pnpm changeset --empty` or ask a maintainer to add the `no-changeset` label.
+Pull requests must include a changeset when they change files under `packages/*` or the root `pnpm-workspace.yaml` / `pnpm-lock.yaml` (dependency and security override bumps ship as patch releases). `.github/workflows/changeset.yml` enforces this. For changes that don't need a release (docs, tests, CI), run `pnpm changeset --empty` or ask a maintainer to add the `no-changeset` label. Dependabot PRs are exempt from that check: `.github/workflows/dependabot-changeset.yml` pushes a patch changeset to them instead.
 
 ## Pull Request Process
 
