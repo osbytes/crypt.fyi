@@ -1,5 +1,14 @@
 # @crypt.fyi/cli
 
+## 0.3.0
+
+### Patch Changes
+
+- [#178](https://github.com/osbytes/crypt.fyi/pull/178) [`30b2555`](https://github.com/osbytes/crypt.fyi/commit/30b2555a6dd90ecc186727ed7205991eee38b503) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Fix `cfyi encrypt --password`: the password was ignored, so links printed as password-protected could be read with the URL alone. Secrets created with `--password` by earlier versions were not password-protected. Also add `--no-burn`, and make `--reads` turn off the default burn-after-reading instead of failing with a 400.
+
+- Updated dependencies [[`34c254e`](https://github.com/osbytes/crypt.fyi/commit/34c254e31ba6ae874f3d4cb694154d1b64ee1bd1)]:
+  - @crypt.fyi/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes

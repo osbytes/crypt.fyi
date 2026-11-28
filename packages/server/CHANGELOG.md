@@ -1,5 +1,17 @@
 # @crypt.fyi/server
 
+## 0.3.0
+
+### Minor Changes
+
+- [#178](https://github.com/osbytes/crypt.fyi/pull/178) [`30b2555`](https://github.com/osbytes/crypt.fyi/commit/30b2555a6dd90ecc186727ed7205991eee38b503) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Stop trusting `X-Forwarded-For` from every client. The server now uses the connection's address for IP restrictions and rate limiting unless the new `TRUST_PROXY` setting lists the reverse proxies allowed to forward the client IP. Deployments behind a proxy, load balancer or CDN must set `TRUST_PROXY`, or all requests will share the proxy's address.
+
+### Patch Changes
+
+- [#180](https://github.com/osbytes/crypt.fyi/pull/180) [`869aab4`](https://github.com/osbytes/crypt.fyi/commit/869aab4cc71314aa4fb8c5e17ab825980df53caf) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Boolean settings (`OTEL_ENABLED`, `WEBHOOK_REMOVE_ON_COMPLETE`, `WEBHOOK_REMOVE_ON_FAIL`, `WEBHOOK_REQUIRE_HTTPS`) now read `false` and `0` as false and reject unrecognised values; before, any non-empty value meant true. Request logs record the route pattern instead of the vault ID and no longer include client IP addresses or ports, and OpenTelemetry spans no longer record the verification hash. If the rate-limit store fails, requests are served instead of returning 500, and 5xx responses no longer include internal error messages.
+
+- [#180](https://github.com/osbytes/crypt.fyi/pull/180) [`869aab4`](https://github.com/osbytes/crypt.fyi/commit/869aab4cc71314aa4fb8c5e17ab825980df53caf) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Webhook deliveries are now retried with the configured `WEBHOOK_MAX_ATTEMPTS` and backoff when the receiver fails or times out; previously a failed delivery was dropped after about 3 seconds. Deliveries no longer follow redirects, and the webhook URL is checked again against private and reserved addresses before each delivery.
+
 ## 0.2.2
 
 ### Patch Changes

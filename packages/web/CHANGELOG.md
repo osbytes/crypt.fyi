@@ -1,5 +1,16 @@
 # @crypt.fyi/web
 
+## 0.3.0
+
+### Patch Changes
+
+- [#181](https://github.com/osbytes/crypt.fyi/pull/181) [`34c254e`](https://github.com/osbytes/crypt.fyi/commit/34c254e31ba6ae874f3d4cb694154d1b64ee1bd1) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Explain why creating a secret failed when it is too large for the server or the request was rate limited, instead of showing "unexpected status code 413/429". After creating a secret, and on each recipient screen, focus moves to the new heading. Links whose `?p=true` was stripped still ask for the password, and shared files only download from data embedded in the secret. Core adds the matching translations.
+
+- [#182](https://github.com/osbytes/crypt.fyi/pull/182) [`2d2d39b`](https://github.com/osbytes/crypt.fyi/commit/2d2d39ba8405589098f7fb2e31e3d1bbdeea9370) Thanks [@dependabot](https://github.com/apps/dependabot)! - Upgrade `i18next` to 26.3.4.
+
+- Updated dependencies [[`34c254e`](https://github.com/osbytes/crypt.fyi/commit/34c254e31ba6ae874f3d4cb694154d1b64ee1bd1)]:
+  - @crypt.fyi/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes
