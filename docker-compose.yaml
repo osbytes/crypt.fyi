@@ -41,6 +41,10 @@ services:
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:?ENCRYPTION_KEY is required (e.g. openssl rand -base64 32)}
       # Comma-separated keys kept for reading existing entries while rotating ENCRYPTION_KEY (see README).
       - ENCRYPTION_PREVIOUS_KEYS=${ENCRYPTION_PREVIOUS_KEYS:-}
+      # The API port is published directly (nginx only serves the web app), so the
+      # socket address is the client IP and X-Forwarded-For is ignored. Set this to
+      # your proxy's addresses only if you put a reverse proxy in front of the API.
+      - TRUST_PROXY=${TRUST_PROXY:-}
     ports:
       - '${SERVER_PORT:-4321}:${SERVER_PORT:-4321}'
     depends_on:

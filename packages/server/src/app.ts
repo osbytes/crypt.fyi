@@ -63,7 +63,8 @@ export const initApp = async (config: Config, deps: AppDeps) => {
 
   const app = Fastify({
     loggerInstance: logger,
-    trustProxy: true,
+    // Only the configured proxies may set the client IP; see TRUST_PROXY.
+    trustProxy: config.trustProxy.length > 0 ? config.trustProxy : false,
     bodyLimit: config.bodyLimit,
     genReqId: () => randomUUID(),
   });
