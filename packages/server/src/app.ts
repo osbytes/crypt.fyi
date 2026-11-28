@@ -91,6 +91,10 @@ export const initApp = async (config: Config, deps: AppDeps) => {
     nameSpace: config.rateLimitNameSpace,
     max: config.rateLimitMax,
     timeWindow: config.rateLimitWindowMs,
+    // The counters share Redis with the vault. If Redis rejects writes (for
+    // example at maxmemory), failing open keeps reads of existing secrets
+    // working instead of turning every request into a 500.
+    skipOnError: true,
   });
 
   app.register(helmet);
@@ -390,7 +394,11 @@ export const initApp = async (config: Config, deps: AppDeps) => {
 
     if (res.sent) return;
 
-    res.status(error.statusCode ?? 500).send({ msg: error.message || 'Something went wrong' });
+    const statusCode = error.statusCode ?? 500;
+    // Server-side failure details (Redis errors, key configuration) stay in the logs.
+    const msg =
+      statusCode >= 500 ? 'Something went wrong' : error.message || 'Something went wrong';
+    res.status(statusCode).send({ msg });
   });
 
   await app.ready();

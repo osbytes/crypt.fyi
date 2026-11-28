@@ -1,5 +1,12 @@
 import { Queue, Worker, type RedisOptions } from 'bullmq';
-import { machine, isRetryableFetchError } from '@crypt.fyi/core';
+import {
+  machine,
+  isRetryableFetchError,
+  HTTPError,
+  SsrfError,
+  TimeoutError,
+} from '@crypt.fyi/core';
+import { assertWebhookUrlAllowed } from './ssrf.js';
 import type { Logger } from './logging.js';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
@@ -46,7 +53,24 @@ interface BaseWebhookSenderOptions {
   fetchFn?: typeof fetch;
   requestTimeoutMs: number;
   shouldRetry?: (error: unknown) => boolean;
+  /**
+   * Checked again before every delivery, because the hostname may resolve to a
+   * different address than it did when the secret was created. Throws SsrfError.
+   */
+  validateUrl?: (url: string) => Promise<void>;
 }
+
+const postWebhook = (fetchFn: typeof fetch, message: Message, signal: AbortSignal) =>
+  fetchFn(message.url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(message),
+    signal,
+    // A redirect could point at an address the URL checks never saw.
+    redirect: 'manual',
+  });
 
 type BullMQWebhookSenderOptions = BaseWebhookSenderOptions & {
   redis: Redis;
@@ -76,6 +100,7 @@ export const createBullMQWebhookSender = ({
   streamEventsMaxLength,
   fetchFn = fetch,
   shouldRetry = isRetryableFetchError,
+  validateUrl = assertWebhookUrlAllowed,
 }: BullMQWebhookSenderOptions): { webhookSender: WebhookSender; cleanup: () => Promise<void> } => {
   const connection = toBullMQConnection(redis);
   const queue = new Queue<string>(WEBHOOK_QUEUE_NAME, {
@@ -106,19 +131,27 @@ export const createBullMQWebhookSender = ({
       const dataString = await machine.decryptWithKeyring(job.data, keyring);
       const message = messageSchema.parse(JSON.parse(dataString));
 
-      const ac = new AbortController();
-      const timeoutId = setTimeout(() => ac.abort(), requestTimeoutMs);
       try {
-        const response = await fetchFn(message.url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(message),
-          signal: ac.signal,
-        });
+        await validateUrl(message.url);
+      } catch (error) {
+        if (error instanceof SsrfError) {
+          logger.info(
+            { jobId: job.id, event: message.event, id: message.id, error },
+            'Webhook URL not allowed',
+          );
+          return;
+        }
+        throw error;
+      }
+
+      // One attempt per job run: BullMQ owns retries and backoff. The abort
+      // reason is a TimeoutError so a slow receiver is retried.
+      const ac = new AbortController();
+      const timeoutId = setTimeout(() => ac.abort(new TimeoutError()), requestTimeoutMs);
+      try {
+        const response = await postWebhook(fetchFn, message, ac.signal);
         if (!response.ok) {
-          throw new Error(`Unexpected status code: ${response.status}`);
+          throw new HTTPError(response.status, response.statusText);
         }
 
         logger.info({ jobId: job.id, event: message.event, id: message.id }, 'Webhook sent');
@@ -199,6 +232,7 @@ export const createHTTPWebhookSender = ({
   logger,
   fetchFn = fetch,
   requestTimeoutMs,
+  validateUrl = assertWebhookUrlAllowed,
 }: BaseWebhookSenderOptions): WebhookSender => {
   return {
     send: async (message) => {
@@ -206,14 +240,8 @@ export const createHTTPWebhookSender = ({
       const timeoutId = setTimeout(() => ac.abort(), requestTimeoutMs);
 
       try {
-        const response = await fetchFn(message.url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(message),
-          signal: ac.signal,
-        });
+        await validateUrl(message.url);
+        const response = await postWebhook(fetchFn, message, ac.signal);
         if (!response.ok) {
           throw new Error(`Unexpected status code: ${response.status}`);
         }
