@@ -16,8 +16,11 @@ concurrency:
 jobs:
   changeset:
     # The Version Packages PR from release.yml consumes changesets, so it never has one.
+    # Dependabot PRs get theirs from dependabot-changeset.yml; its push uses GITHUB_TOKEN,
+    # which doesn't re-trigger this workflow, so checking them here would stay red.
     if: >-
       !startsWith(github.head_ref, 'changeset-release/') &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
       !contains(github.event.pull_request.labels.*.name, 'no-changeset')
     runs-on: ubuntu-latest
     steps:
