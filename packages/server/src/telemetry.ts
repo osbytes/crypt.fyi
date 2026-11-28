@@ -8,6 +8,17 @@ import { config } from './config.js';
 import type { Attributes } from '@opentelemetry/api';
 import { hostname } from 'node:os';
 
+/**
+ * Auto-instrumentation options. The verification hash `h` is sent as a query
+ * parameter on vault reads and works as a retrieval credential, so it must not
+ * be recorded in span attributes.
+ */
+export const autoInstrumentationConfig = {
+  '@opentelemetry/instrumentation-http': {
+    redactedQueryParamsServer: ['h'],
+  },
+} satisfies Parameters<typeof getNodeAutoInstrumentations>[0];
+
 let sdk: NodeSDK | undefined = undefined;
 
 if (config.otelEnabled) {
@@ -28,7 +39,7 @@ if (config.otelEnabled) {
       [ATTR_SERVICE_VERSION]: config.serviceVersion,
     }),
     traceExporter: exporter,
-    instrumentations: [getNodeAutoInstrumentations()],
+    instrumentations: [getNodeAutoInstrumentations(autoInstrumentationConfig)],
   });
 
   sdk.start();
