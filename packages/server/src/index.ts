@@ -11,7 +11,8 @@ import {
   createHTTPWebhookSender,
   type WebhookSender,
 } from './webhook.js';
-import { createFetchRetryClient, machine } from '@crypt.fyi/core';
+import { machine } from '@crypt.fyi/core';
+import { assertWebhookUrlAllowed } from './ssrf.js';
 
 const main = async () => {
   const logger = await initLogging(config);
@@ -27,9 +28,8 @@ const main = async () => {
   });
   let cleanupFns: (() => Promise<void>)[] = [];
   let webhookSender: WebhookSender;
-  const webhookSenderFetch = createFetchRetryClient({
-    maxAttempts: config.webhookMaxAttempts,
-  });
+  const validateWebhookUrl = (url: string) =>
+    assertWebhookUrlAllowed(url, { requireHttps: config.webhookRequireHttps });
   if (config.webhookSender === 'bullmq') {
     const bullmqRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null, family: 0 });
     const { webhookSender: bullmqWebhookSender, cleanup: cleanupWebhookSender } =
@@ -46,7 +46,7 @@ const main = async () => {
         concurrency: config.webhookConcurrency,
         drainDelayMs: config.webhookDrainDelayMs,
         streamEventsMaxLength: config.webhookStreamEventsMaxLength,
-        fetchFn: webhookSenderFetch,
+        validateUrl: validateWebhookUrl,
       });
     cleanupFns.push(cleanupWebhookSender, async () => {
       await bullmqRedis.quit();
@@ -56,7 +56,7 @@ const main = async () => {
     const httpWebhookSender = createHTTPWebhookSender({
       logger,
       requestTimeoutMs: config.webhookRequestTimeoutMs,
-      fetchFn: webhookSenderFetch,
+      validateUrl: validateWebhookUrl,
     });
     webhookSender = httpWebhookSender;
   } else {
