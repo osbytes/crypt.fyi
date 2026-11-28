@@ -128,6 +128,7 @@ What this means for operators:
 - **Don't back up the volume.** Restoring a backup can bring back burned secrets.
 - **Writes are slower** than without persistence, because each one waits for the disk.
 - **`docker compose down -v` deletes the volume** and every unexpired secret with it.
+- **Size `REDIS_MAXMEMORY` for your traffic and watch it.** The compose file caps Redis at 256 MB with `noeviction`, so live secrets are never dropped. Once the cap is reached, new secrets and queued webhooks are rejected until entries expire, which can take up to the max TTL (7 days by default). Rate limiting fails open in that state so it does not turn every request into an error, but writes still fail. Alert on Redis `used_memory` approaching `maxmemory`, and lower `BODY_LIMIT_BYTES`, `VAULT_ENTRY_TTL_MS_MAX` or `RATE_LIMIT_MAX` if needed.
 
 To run without persistence, set `--appendonly no` and remove the volume. A Redis restart then drops all unexpired secrets and queued webhooks. If you run Redis any other way (the GHCR image with your own Redis, a managed service, a hosting platform), apply these settings yourself: by default Redis takes snapshots and doesn't use AOF.
 

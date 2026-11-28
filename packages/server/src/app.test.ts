@@ -72,6 +72,71 @@ describe('app', () => {
     expect(response.statusCode).toBe(200);
   });
 
+  describe('server-side failures', () => {
+    const createBody = {
+      c: 'foobar',
+      b: true,
+      h: 'abc123',
+      ttl: 1000,
+      m: { encryption: { algorithm: 'aes-256-gcm' } },
+    } satisfies CreateVaultRequest;
+
+    const createVault = () =>
+      createRedisVault(
+        testContext.redis,
+        createTokenGenerator({ vaultEntryIdentifierLength: 20, vaultEntryDeleteTokenLength: 20 }),
+        createNopWebhookSender(),
+        machine.createKeyring('foobar'),
+      );
+
+    it('keeps serving requests when the rate limit store fails', async () => {
+      // A Redis client that rejects every command, like a Redis at maxmemory.
+      const failing = new Redis(1, 'localhost', {
+        lazyConnect: true,
+        enableOfflineQueue: false,
+        retryStrategy: () => null,
+      });
+      const app = await initApp(
+        { ...testContext.config, rateLimiter: 'redis', rateLimitMax: 100 },
+        { logger: pino({ enabled: false }), vault: createVault(), redis: failing },
+      );
+      try {
+        const response = await app.fastify.inject({
+          method: 'POST',
+          url: '/vault',
+          payload: createBody,
+        });
+        expect(response.statusCode).toBe(201);
+      } finally {
+        await app.fastify.close();
+        failing.disconnect();
+      }
+    });
+
+    it('does not return internal error messages', async () => {
+      const vault = createVault();
+      const app = await initApp(testContext.config, {
+        logger: pino({ enabled: false }),
+        vault: {
+          ...vault,
+          get: async () => {
+            throw new Error(
+              'vault entry digest was made with an encryption key that is not loaded',
+            );
+          },
+        },
+        redis: testContext.redis,
+      });
+      try {
+        const response = await app.fastify.inject({ method: 'GET', url: '/vault/some-id?h=abc' });
+        expect(response.statusCode).toBe(500);
+        expect(response.json()).toEqual({ msg: 'Something went wrong' });
+      } finally {
+        await app.fastify.close();
+      }
+    });
+  });
+
   it('serves the swagger UI, its assets and the OpenAPI document', async () => {
     const get = (path: string) => testContext.client.request({ method: 'GET', path });
     const { swaggerUIPath } = testContext.config;
