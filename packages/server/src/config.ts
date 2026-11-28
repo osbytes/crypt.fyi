@@ -10,6 +10,17 @@ const __dirname = dirname(__filename);
 
 const packageJson = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf-8'));
 
+/**
+ * Boolean environment variable. `z.coerce.boolean()` treats every non-empty
+ * string, including "false" and "0", as true. This accepts true/false, 1/0,
+ * yes/no and on/off, treats an empty value as unset and rejects anything else.
+ */
+export const envBoolean = (defaultValue: boolean) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.stringbool().default(defaultValue),
+  );
+
 export enum Environment {
   Dev = 'development',
   Test = 'test',
@@ -99,7 +110,7 @@ const configSchema = z.object({
     .describe(
       'retired keys still accepted for reading existing entries during a key rotation (comma-separated)',
     ),
-  otelEnabled: z.coerce.boolean().default(false).describe('enable OpenTelemetry tracing'),
+  otelEnabled: envBoolean(false).describe('enable OpenTelemetry tracing'),
   otelExporterOtlpEndpoint: z.string().describe('OpenTelemetry collector endpoint').optional(),
   otelExporterOtlpHeaders: z
     .record(z.string(), z.string())
@@ -135,14 +146,10 @@ const configSchema = z.object({
     .number()
     .default(5_000)
     .describe('webhook retry backoff delay in milliseconds'),
-  webhookRemoveOnComplete: z.coerce
-    .boolean()
-    .default(true)
-    .describe('remove webhook jobs from queue when complete'),
-  webhookRemoveOnFail: z.coerce
-    .boolean()
-    .default(true)
-    .describe('remove webhook jobs from queue when failed'),
+  webhookRemoveOnComplete: envBoolean(true).describe(
+    'remove webhook jobs from queue when complete',
+  ),
+  webhookRemoveOnFail: envBoolean(true).describe('remove webhook jobs from queue when failed'),
   webhookConcurrency: z.coerce.number().default(50).describe('number of concurrent webhook jobs'),
   webhookDrainDelayMs: z.coerce
     .number()
@@ -153,10 +160,9 @@ const configSchema = z.object({
     .default(100)
     .describe('maximum length of webhook events stream'),
   webhookSender: z.enum(['bullmq', 'http']).default('bullmq').describe('webhook sender type'),
-  webhookRequireHttps: z.coerce
-    .boolean()
-    .default(false)
-    .describe('require webhook target URLs to use https (SSRF hardening)'),
+  webhookRequireHttps: envBoolean(false).describe(
+    'require webhook target URLs to use https (SSRF hardening)',
+  ),
   rateLimiter: z.enum(['redis', 'memory']).default('redis').describe('rate limiter type'),
 });
 
