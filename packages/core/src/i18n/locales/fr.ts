@@ -232,6 +232,9 @@ export const fr: TranslationKeys = {
       fileSizeExceeded: 'Le fichier est trop volumineux. La taille maximale est {{max}}.',
       fileReadError: 'Échec de la lecture du fichier',
       fileReadAborted: 'La lecture du fichier a été interrompue',
+      tooLarge:
+        'Ce secret est trop volumineux pour le serveur. Essayez un fichier plus petit ou moins de texte.',
+      rateLimited: 'Trop de requêtes. Patientez un instant puis réessayez.',
     },
   },
   view: {
@@ -298,6 +301,8 @@ export const fr: TranslationKeys = {
     content: {
       fileShared: 'Un fichier a été partagé avec vous',
       downloadFile: 'Télécharger le Fichier',
+      downloadFailed:
+        "Ce fichier ne peut pas être téléchargé, car son contenu n'est pas inclus dans le secret.",
       hideContent: 'Masquer le contenu',
       showContent: 'Afficher le contenu',
       copyToClipboard: 'Copier dans le presse-papiers',

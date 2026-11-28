@@ -231,6 +231,9 @@ export const de: TranslationKeys = {
       fileSizeExceeded: 'Datei ist zu groß. Maximale Größe ist {{max}}.',
       fileReadError: 'Fehler beim Lesen der Datei',
       fileReadAborted: 'Dateilesen wurde abgebrochen',
+      tooLarge:
+        'Dieses Geheimnis ist zu groß für den Server. Versuche es mit einer kleineren Datei oder weniger Text.',
+      rateLimited: 'Zu viele Anfragen. Warte einen Moment und versuche es erneut.',
     },
   },
   view: {
@@ -299,6 +302,8 @@ export const de: TranslationKeys = {
     content: {
       fileShared: 'Eine Datei wurde mit Ihnen geteilt',
       downloadFile: 'Datei herunterladen',
+      downloadFailed:
+        'Diese Datei kann nicht heruntergeladen werden, weil ihr Inhalt nicht im Geheimnis enthalten ist.',
       hideContent: 'Inhalt verbergen',
       showContent: 'Inhalt anzeigen',
       copyToClipboard: 'In die Zwischenablage kopieren',

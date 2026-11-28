@@ -228,6 +228,8 @@ export const en: TranslationKeys = {
       fileSizeExceeded: 'File is too large. Maximum size is {{max}}.',
       fileReadError: 'Failed to read file',
       fileReadAborted: 'File reading was aborted',
+      tooLarge: 'This secret is too large for the server. Try a smaller file or less text.',
+      rateLimited: 'Too many requests. Wait a moment and try again.',
     },
   },
   view: {
@@ -293,6 +295,8 @@ export const en: TranslationKeys = {
     content: {
       fileShared: 'A file has been shared with you',
       downloadFile: 'Download File',
+      downloadFailed:
+        "This file can't be downloaded because its contents are not embedded in the secret.",
       hideContent: 'Hide content',
       showContent: 'Show content',
       copyToClipboard: 'Copy to clipboard',

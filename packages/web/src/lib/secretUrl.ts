@@ -1,3 +1,5 @@
+import { parseKey } from '@crypt.fyi/core';
+
 interface SecretLinksInput {
   origin: string;
   id: string;
@@ -51,4 +53,22 @@ export function migrateLegacyQueryKey(url: URL): boolean {
   }
 
   return true;
+}
+
+/**
+ * Whether a link is password protected. Some apps strip the `?p=true` query,
+ * but a key with the v2 prefix is only issued for password-protected secrets,
+ * so the fragment alone is enough to ask for the password.
+ */
+export function isPasswordProtectedLink(passwordParam: unknown, fragmentKey: string): boolean {
+  return Boolean(passwordParam) || (fragmentKey !== '' && parseKey(fragmentKey).scheme === 'v2');
+}
+
+/**
+ * The URL of a file the sender shared, or undefined when it is not an inline
+ * data URL. The sender controls this value, so anything else (for example an
+ * https link to another site) must not be opened as a download.
+ */
+export function safeFileDownloadUrl(content: unknown): string | undefined {
+  return typeof content === 'string' && content.startsWith('data:') ? content : undefined;
 }
