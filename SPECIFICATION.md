@@ -269,6 +269,13 @@ Abstract
    - Even with full API server compromise, encrypted data MUST remain
      secure
 
+   These guarantees cover the API server and its data store. They do not
+   cover whoever delivers the client code: a browser client runs whatever
+   JavaScript its web host serves, so a compromised web host, deploy
+   pipeline or web image can read plaintext and keys in the browser.
+   Clients that do not load code at run time (the CLI and desktop app)
+   are not exposed to this.
+
 ### 6.2. Data Security
 
    - Data MUST have automatic expiration (TTL: 1 second to 7 days)
@@ -396,6 +403,10 @@ Abstract
    - `ENCRYPTION_PREVIOUS_KEYS`: Comma-separated previous keys, accepted for
      reads only while rotating `ENCRYPTION_KEY`
    - `RATE_LIMIT_MAX`: Maximum requests per time window
+   - `TRUST_PROXY`: Comma-separated addresses or CIDR blocks of reverse
+     proxies whose `X-Forwarded-For` is trusted. The client IP drives IP
+     restrictions and rate limiting, so servers MUST NOT trust forwarded
+     headers from any other peer; the default trusts none
    - `BODY_LIMIT_BYTES`: Maximum request body size
    - `CORS_ORIGIN`: Allowed CORS origins
    - `WEBHOOK_*`: Webhook configuration parameters

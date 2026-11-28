@@ -106,6 +106,12 @@ The server holds a keyring: `ENCRYPTION_KEY` is the primary key, used for every 
 
 If the old key leaked, you can shorten step 5, but removing it before `previousKeysNeededUntil` makes the remaining older secrets unreadable. Entries already re-encrypted in step 4 no longer expose their IP restrictions, webhook URLs or delete tokens to the old key. A non-zero `unreadable` count in the report means an entry was written with a key that is no longer configured; its secret can't be recovered unless you add that key back.
 
+#### Running the API behind a reverse proxy
+
+The API uses the client's IP address for IP restrictions and rate limiting. By default it uses the address of the TCP connection and ignores `X-Forwarded-For`, which is correct for the compose file: it publishes the API port directly, and nginx only serves the web app.
+
+If a reverse proxy, load balancer or CDN sits in front of the API, every request arrives from the proxy's address. Set `TRUST_PROXY` to a comma-separated list of the proxy's IP addresses or CIDR blocks (or `loopback`, `linklocal`, `uniquelocal`), for example `TRUST_PROXY=10.0.0.0/8`. The server then takes the client IP from the right-most `X-Forwarded-For` entry that a trusted proxy did not add. Make sure the API is only reachable through that proxy. Never trust a range that clients can connect from, because anyone who can reach the API from it can choose their own IP. Hop counts and `true` are rejected for that reason.
+
 `API_URL` is read when the web container starts, so changing it only needs a restart (`docker compose up -d`), not a rebuild. It must be a plain `http(s)://host[:port][/path]` URL; the container refuses to start otherwise.
 
 A prebuilt API server image (`linux/amd64`, `linux/arm64`) is published to GHCR on every release:

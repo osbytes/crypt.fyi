@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { initApp } from './app.js';
-import { config as baseConfig } from './config.js';
+import { config as baseConfig, trustProxySchema } from './config.js';
 import type { Config } from './config.js';
 import type { AddressInfo } from 'node:net';
 import { pino } from 'pino';
@@ -11,7 +11,7 @@ import { Redis } from 'ioredis';
 import { Client } from 'undici';
 import { machine, type CreateVaultRequest } from '@crypt.fyi/core';
 
-const initAppTest = async () => {
+const initAppTest = async (overrides: Partial<Config> = {}) => {
   const config = {
     ...baseConfig,
     healthCheckEndpoint: '/some-health-check-endpoint',
@@ -19,6 +19,7 @@ const initAppTest = async () => {
     // Keep counters out of Redis so unit tests cannot poison e2e / local API limits.
     rateLimiter: 'memory',
     rateLimitMax: Number.MAX_SAFE_INTEGER,
+    ...overrides,
   } satisfies Config;
   const logger = pino({ enabled: false });
   const tokenGenerator = createTokenGenerator({
@@ -406,6 +407,67 @@ describe('app', () => {
 
     expect(decryptedIps).toBe('192.168.1.1,10.0.0.0/24');
     expect(decryptedWhU).toBe('https://example.com/webhook');
+  });
+
+  describe('client IP behind proxies', () => {
+    const createIpRestricted = async (client: Client) => {
+      const response = await client.request({
+        method: 'POST',
+        path: '/vault',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          c: 'secret-content',
+          b: false,
+          h: 'abc123',
+          ttl: 5000,
+          ips: '10.1.2.3',
+          m: { encryption: { algorithm: 'aes-256-gcm' } },
+        } satisfies CreateVaultRequest),
+      });
+      expect(response.statusCode).toBe(201);
+      const { id } = (await response.body.json()) as { id: string };
+      return id;
+    };
+
+    const read = async (client: Client, id: string, xff: string) => {
+      const response = await client.request({
+        method: 'GET',
+        path: `/vault/${id}?h=abc123`,
+        headers: { 'X-Forwarded-For': xff },
+      });
+      await response.body.dump();
+      return response.statusCode;
+    };
+
+    it('ignores X-Forwarded-For by default', async () => {
+      const id = await createIpRestricted(testContext.client);
+      expect(await read(testContext.client, id, '10.1.2.3')).toBe(404);
+    });
+
+    it('uses X-Forwarded-For only from configured proxies', async () => {
+      const proxied = await initAppTest({ trustProxy: ['loopback'] });
+      try {
+        const id = await createIpRestricted(proxied.client);
+        // The proxy appends the address it saw; an earlier, client-supplied entry is not trusted.
+        expect(await read(proxied.client, id, '10.1.2.3, 198.51.100.7')).toBe(404);
+        expect(await read(proxied.client, id, '10.1.2.3')).toBe(200);
+      } finally {
+        await proxied.app.shutdown();
+        await proxied.client.close();
+      }
+    });
+
+    it('parses TRUST_PROXY into a list of addresses', () => {
+      expect(trustProxySchema.parse(undefined)).toEqual([]);
+      expect(trustProxySchema.parse('')).toEqual([]);
+      expect(trustProxySchema.parse('10.0.0.1, 172.16.0.0/12,loopback')).toEqual([
+        '10.0.0.1',
+        '172.16.0.0/12',
+        'loopback',
+      ]);
+      expect(() => trustProxySchema.parse('true')).toThrow();
+      expect(() => trustProxySchema.parse('1')).toThrow();
+    });
   });
 
   describe('verification hash and delete token at rest', () => {

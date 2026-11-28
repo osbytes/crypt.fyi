@@ -6,6 +6,7 @@ import chalk from 'chalk';
 import ora from 'ora';
 import { config } from './config.js';
 import { parseWhEvents, trimmedWhName } from './webhook.js';
+import { buildCreateInput, formatSecretUrl } from './encrypt.js';
 
 const program = new Command();
 
@@ -30,13 +31,14 @@ program
   .option('-f, --file <file>', 'Path to file to encrypt')
   .option('-p, --password <password>', 'Password to encrypt with')
   .option('-t, --ttl <duration>', 'Time to live (e.g., 1h, 1d)', '1h')
-  .option('-b, --burn', 'Burn after reading', true)
+  .option('-b, --burn', 'Burn after reading (default, unless --reads is set)', true)
+  .option('--no-burn', 'Keep the secret until it expires instead of burning it after reading')
   .option('--ip <ip>', 'Restrict access to specific IP address')
   .option('-r, --reads <count>', 'Number of times the secret can be read', undefined)
   .option('--wh-url <url>', 'Webhook URL for notifications')
   .option('--wh-events <list>', 'Comma-separated events: read, burn, failed-key, failed-ip', 'read')
   .option('--wh-name <name>', 'Optional label for this secret in webhook payloads (max 50 chars)')
-  .action(async (content, options) => {
+  .action(async (content, options, command: Command) => {
     if (options.file && content) {
       console.error(chalk.red('Cannot provide both content and file'));
       process.exit(1);
@@ -80,26 +82,33 @@ program
       process.exit(1);
     }
 
+    let input;
+    try {
+      input = buildCreateInput(content, {
+        password: options.password,
+        ttl: parseDuration(options.ttl),
+        burn: options.burn,
+        burnExplicit: command.getOptionValueSource('burn') === 'cli',
+        ip: options.ip,
+        reads: options.reads,
+        wh: whConfig,
+      });
+    } catch (e) {
+      console.error(chalk.red(e instanceof Error ? e.message : 'Unknown error'));
+      process.exit(1);
+    }
+
     const spinner = ora('Encrypting content...').start();
     try {
       spinner.text = 'Creating vault...';
 
-      const result = await client.create({
-        c: content,
-        b: options.burn,
-        ttl: parseDuration(options.ttl),
-        ips: options.ip,
-        rc: options.reads ? parseInt(options.reads, 10) : undefined,
-        ...(whConfig ? { wh: whConfig } : {}),
-      });
+      const result = await client.create(input);
 
       spinner.succeed('Secret encrypted and stored successfully!');
 
       console.log('\nShare these details with the recipient:');
       console.log(chalk.blue('\nSecret URL:'));
-      console.log(
-        `${config.webUrl}/${result.id}${options.password ? `?p=true` : ''}#${result.key}`,
-      );
+      console.log(formatSecretUrl(config.webUrl, result.id, result.key, Boolean(options.password)));
 
       if (options.password) {
         console.log(chalk.yellow('\nPassword:'));

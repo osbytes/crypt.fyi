@@ -33,12 +33,54 @@ const env = getEnv();
 
 const logLevels = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const;
 
+// Named ranges understood by Fastify's proxy-addr.
+const trustProxyPresets = ['loopback', 'linklocal', 'uniquelocal'];
+
+/**
+ * Addresses of the reverse proxies whose X-Forwarded-For entries are trusted
+ * (IPs, CIDR blocks or proxy-addr presets). `req.ip` drives the IP allow-list
+ * and the rate limiter, so trusting the header from anyone else would let
+ * clients choose their own IP. Empty (the default) means the socket address is
+ * used. Hop counts are not accepted: Fastify cannot validate the immediate peer
+ * with them and treats them as trusting nothing.
+ */
+export const trustProxySchema = z
+  .string()
+  .optional()
+  .transform((value) =>
+    (value ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean),
+  )
+  .pipe(
+    z.array(
+      z.union(
+        [
+          z.ipv4(),
+          z.ipv6(),
+          z.cidrv4(),
+          z.cidrv6(),
+          z.enum(trustProxyPresets as [string, ...string[]]),
+        ],
+        {
+          error: (issue) =>
+            `TRUST_PROXY entries must be proxy IP addresses, CIDR blocks or one of ${trustProxyPresets.join(', ')}; got '${String(issue.input)}'`,
+        },
+      ),
+    ),
+  );
+
 const configSchema = z.object({
   shutdownTimeoutMs: z.coerce
     .number()
     .default(1000 * 30)
     .describe('graceful shutdown timeout in milliseconds'),
   port: z.coerce.number().default(4321).describe('port to listen on for HTTP server'),
+  trustProxy: z
+    .array(z.string())
+    .default([])
+    .describe('reverse proxy addresses whose X-Forwarded-For is trusted (comma-separated)'),
   healthCheckEndpoint: z.string().default('/health').describe('endpoint for health check'),
   env: z.nativeEnum(Environment).default(Environment.Dev).describe('environment'),
   logLevel: z.enum(logLevels).default('info').describe('log level'),
@@ -171,6 +213,7 @@ export const config = (() => {
   return configSchema.parse({
     shutdownTimeoutMs: process.env.SHUTDOWN_TIMEOUT_MS,
     port: process.env.PORT,
+    trustProxy: trustProxySchema.parse(process.env.TRUST_PROXY),
     healthCheckEndpoint: process.env.HEALTH_CHECK_ENDPOINT,
     env,
     logLevel: process.env.LOG_LEVEL,
