@@ -1,5 +1,12 @@
 # @crypt.fyi/extension
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @crypt.fyi/core@0.3.1
+
 ## 0.3.0
 
 ### Patch Changes
