@@ -1,5 +1,14 @@
 # @crypt.fyi/desktop
 
+## 0.3.1
+
+### Patch Changes
+
+- [#184](https://github.com/osbytes/crypt.fyi/pull/184) [`59b1c14`](https://github.com/osbytes/crypt.fyi/commit/59b1c14515ad4c281f785b4f52ec3d04283780cb) Thanks [@dependabot](https://github.com/apps/dependabot)! - Bump cookie from 0.18.2 to 0.18.3 in /packages/desktop/src-tauri in the cargo group across 1 directory
+
+- Updated dependencies []:
+  - @crypt.fyi/core@0.3.1
+
 ## 0.3.0
 
 ### Patch Changes
