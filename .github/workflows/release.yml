@@ -191,8 +191,16 @@ jobs:
           set -euo pipefail
           url="https://registry.npmjs.org/@crypt.fyi/cli/-/cli-${VERSION}.tgz"
           tarball="$RUNNER_TEMP/cli.tgz"
-          # The registry can lag a fresh publish by a few seconds; -f makes a 404 retryable.
-          curl -fsSL --retry 10 --retry-delay 10 --retry-all-errors -o "$tarball" "$url"
+          # The registry can take minutes to serve a fresh publish (and its CDN may keep a
+          # cached 404 meanwhile), so poll for up to 10 minutes rather than a fixed retry count.
+          deadline=$((SECONDS + 600))
+          until curl -fsSL -o "$tarball" "$url"; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::${url} was not available within 10 minutes of publish"
+              exit 1
+            fi
+            sleep 15
+          done
           # Cross-check the download against the integrity npm recorded at publish time.
           expected="$(npm view "@crypt.fyi/cli@${VERSION}" dist.integrity)"
           actual="sha512-$(openssl dgst -sha512 -binary "$tarball" | base64 -w0)"
