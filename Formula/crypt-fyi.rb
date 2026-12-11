@@ -4,8 +4,8 @@
 class CryptFyi < Formula
   desc "Zero-knowledge, end-to-end encrypted secret sharing CLI"
   homepage "https://crypt.fyi"
-  url "https://registry.npmjs.org/@crypt.fyi/cli/-/cli-0.2.0.tgz"
-  sha256 "960382854b6e7a9918af208702e220e5a980a35806ad87e932c818c8704377b5"
+  url "https://registry.npmjs.org/@crypt.fyi/cli/-/cli-0.3.1.tgz"
+  sha256 "945e68337f72a2e293aa897100711739ca418382db720b082a6237cdfffddfa8"
   license "Apache-2.0"
 
   depends_on "node"
